@@ -45,7 +45,7 @@ projet-urbanwatt/
 | Répertoire | Contenu | Quand l'utiliser |
 |---|---|---|
 | `docs/` | La documentation du modèle : cardinalités, règles de gestion et hypothèses à valider. | Pour comprendre pourquoi les tables sont liées de cette façon. |
-| `infra/` | Fichier compose du conteneur Docker et exemple du .env de configuration | Pour mettre en place le projet de votre côté, remplacer les variables du docker compose puis executer **docker compose up -d --build**. Cela créera un conteneur portant votre base de données |
+| `infra/` | Fichier compose du conteneur Docker et exemple du .env de configuration | Pour mettre en place le projet de votre côté, remplacer les variables .env puis executer **docker compose up -d --build** à la racine de votre projet. Cela créera un conteneur portant votre base de données vous n'avez plus qu'à créer vos tables. |
 | `sql/` | Les scripts SQL, numérotés dans leur ordre d'exécution. | Pour créer la base, importer les données puis contrôler leur cohérence. |
 
 ### Détail du répertoire `sql/`
