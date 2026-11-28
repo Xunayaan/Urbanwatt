@@ -169,3 +169,15 @@ JOIN session_recharge sr ON v.id_vehicule = sr.id_vehicule
 WHERE sr.statut = 'terminee'
 GROUP BY c.id_client, c.nom, c.prenom
 ORDER BY energie_totale DESC;
+
+-- Question 26 Pour chaque véhicule, afficher sa ou ses sessions terminées dont l’énergie délivrée est la plus élevée.
+SELECT v.id_vehicule, v.immatriculation, s.nom_station, b.code_borne, sr.energie_kwh AS energie_maximale FROM vehicule v
+JOIN session_recharge sr ON sr.id_vehicule = v.id_vehicule
+JOIN borne b   ON b.id_borne = sr.id_borne
+JOIN station s ON s.id_station = b.id_station
+WHERE sr.energie_kwh = (
+    SELECT MAX(sr2.energie_kwh)
+    FROM session_recharge sr2
+    WHERE sr2.id_vehicule = v.id_vehicule
+)
+ORDER BY v.immatriculation;
