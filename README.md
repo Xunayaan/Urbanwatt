@@ -1,5 +1,10 @@
 # PROJET_URBANWATT
 
+## LUNA DAL MOLIN & CLÉO SCARPARI
+
+Branche Master : base de données et documentation 
+Branche API : Contient toute l'api FASTAPI et son interface web 
+
 Base PostgreSQL qui regroupe les clients, leurs véhicules, les stations et bornes de recharge, les sessions de recharge et leurs paiements, ainsi que le suivi de maintenance (incidents, interventions, techniciens).
 Vous retrouverez dans "Documentation.pdf" tout ce qui concerne justification de nos choix, captures d'écran prouvant le fonctionnement de la base de données, captures d'écran des résultats des requêtes données ainsi que les procédures de sauvegardes et de restauration.
 
@@ -7,8 +12,7 @@ Vous retrouverez dans "Documentation.pdf" tout ce qui concerne justification de 
 
 1. [Arborescence du projet](#arborescence-du-projet)
 2. [Guide d'accès aux répertoires](#guide-daccès-aux-répertoires)
-3. [Les données sources](#les-données-sources)
-5. [Ordre de chargement](#ordre-de-chargement)
+3. [Ordre de chargement](#ordre-de-chargement)
 
 ## Arborescence du projet
 
@@ -41,7 +45,7 @@ projet-urbanwatt/
 | Répertoire | Contenu | Quand l'utiliser |
 |---|---|---|
 | `docs/` | La documentation du modèle : cardinalités, règles de gestion et hypothèses à valider. | Pour comprendre pourquoi les tables sont liées de cette façon. |
-| `infra/` | Fichier compose du conteneur Docker et exemple du .env de configuration | Pour mettre en place le projet de votre côté |
+| `infra/` | Fichier compose du conteneur Docker et exemple du .env de configuration | Pour mettre en place le projet de votre côté, remplacer les variables du docker compose puis executer **docker compose up -d --build**. Cela créera un conteneur portant votre base de données |
 | `sql/` | Les scripts SQL, numérotés dans leur ordre d'exécution. | Pour créer la base, importer les données puis contrôler leur cohérence. |
 
 ### Détail du répertoire `sql/`
