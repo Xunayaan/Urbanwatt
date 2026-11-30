@@ -25,7 +25,7 @@ function buildControl(f, value) {
         f.options.map((o) => h("option", { value: o }, o.replace("_", " "))),
       );
     case "fk":
-      return h("select", { ...common }, h("option", { value: "" }, "Chargement…"));
+      return buildPicker(f, value);
     case "datetime":
       return h("input", { ...common, type: "datetime-local", step: 1, value: toLocalInput(value) });
     case "date":
@@ -43,23 +43,100 @@ function buildControl(f, value) {
   }
 }
 
-// Remplit une liste déroulante de clé étrangère avec les lignes de la table référencée.
-async function fillForeignKey(select, f, current) {
+// Sélecteur de clé étrangère avec RECHERCHE (remplace l'ancienne liste déroulante limitée à 200 lignes).
+//  - on tape un numéro  -> GET /ressource/{id}                    (fonctionne pour toutes les tables)
+//  - on tape du texte   -> GET /ressource?recherche=...&limit=20  (si la route le supporte : target.search)
+//  - champ vide         -> les 20 premières lignes
+// Le champ <input type="hidden"> porte la valeur envoyée à l'API (l'identifiant choisi).
+function buildPicker(f, current) {
   const target = ENTITIES[f.fk];
-  try {
-    const rows = await api.get(target.path, { limit: 200 });
-    select.replaceChildren(h("option", { value: "" }, "— choisir —"));
-    for (const r of rows) {
-      select.append(h("option", { value: r[target.idField] }, `#${r[target.idField]} · ${target.label(r)}`));
-    }
-    // la valeur actuelle peut ne pas figurer dans les 200 premières lignes
-    if (current && !rows.some((r) => String(r[target.idField]) === String(current))) {
-      select.append(h("option", { value: current }, `#${current}`));
-    }
-    select.value = current ?? "";
-  } catch (e) {
-    select.replaceChildren(h("option", { value: "" }, `Erreur : ${errMsg(e)}`));
+  const hidden = h("input", { type: "hidden", name: f.name, value: current ?? "" });
+  const chosen = h("span", { class: "picker-chosen muted" }, "Aucun choix");
+  const clear = h("button", { class: "icon-btn", type: "button", title: "Retirer le choix", hidden: true,
+    onclick: () => choose(null) }, "✕");
+  const input = h("input", {
+    id: `f_${f.name}`, type: "search", class: "picker-input", autocomplete: "off",
+    placeholder: target.search ? "Rechercher (nom, code…) ou saisir un n°" : "Saisir le n° (identifiant)",
+  });
+  const list = h("ul", { class: "picker-list", role: "listbox", hidden: true });
+  let rows = [];
+  let seq = 0;
+  let timer = null;
+
+  function choose(row) {
+    hidden.value = row ? row[target.idField] : "";
+    chosen.textContent = row ? `#${row[target.idField]} · ${target.label(row)}` : "Aucun choix";
+    chosen.classList.toggle("muted", !row);
+    clear.hidden = !row;
+    list.hidden = true;
+    input.value = "";
   }
+
+  function show(items, message) {
+    rows = items;
+    list.replaceChildren(
+      ...(items.length
+        ? items.map((r) =>
+            h("li", {
+              role: "option",
+              // mousedown + preventDefault : le champ garde le focus, la sélection a lieu avant la fermeture de la liste
+              onmousedown: (ev) => { ev.preventDefault(); choose(r); },
+            }, `#${r[target.idField]} · ${target.label(r)}`))
+        : [h("li", { class: "picker-empty" }, message || "Aucun résultat")]),
+    );
+    list.hidden = false;
+  }
+
+  async function search() {
+    const mine = ++seq;
+    const q = input.value.trim();
+    const calls = [];
+    if (/^\d+$/.test(q)) {
+      // numéro saisi : lecture directe par identifiant (404 = pas de ligne avec ce numéro)
+      calls.push(api.get(`${target.path}/${q}`).then((r) => [r]).catch((e) => (e.status === 404 ? [] : Promise.reject(e))));
+    }
+    if (q === "" || target.search) {
+      calls.push(api.get(target.path, { limit: 20, ...(q && target.search ? { recherche: q } : {}) }));
+    }
+    if (!calls.length) return show([], "Saisissez un numéro (cette table n'a pas de recherche par texte)");
+    try {
+      const parts = await Promise.all(calls);
+      if (mine !== seq) return; // réponse obsolète
+      const seen = new Set();
+      const merged = [];
+      for (const r of parts.flat()) {
+        if (!seen.has(r[target.idField])) {
+          seen.add(r[target.idField]);
+          merged.push(r);
+        }
+      }
+      show(merged);
+    } catch (e) {
+      if (mine === seq) show([], `Erreur : ${errMsg(e)}`);
+    }
+  }
+
+  input.addEventListener("focus", search);
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 250); });
+  input.addEventListener("blur", () => { list.hidden = true; });
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") list.hidden = true;
+    if (ev.key === "Enter") {
+      ev.preventDefault(); // ne pas envoyer le formulaire
+      if (!list.hidden && rows.length) choose(rows[0]);
+    }
+  });
+
+  // valeur déjà présente (modification) : on affiche son libellé
+  if (current) {
+    chosen.textContent = `#${current}`;
+    clear.hidden = false;
+    api.get(`${target.path}/${current}`).then((r) => {
+      if (String(hidden.value) === String(current)) choose(r);
+    }).catch(() => {});
+  }
+
+  return h("div", { class: "picker" }, hidden, h("div", { class: "picker-row" }, chosen, clear), input, list);
 }
 
 // Lit le formulaire et construit le JSON envoyé à l'API.
@@ -88,12 +165,13 @@ function openFormModal({ title, fields, values = {}, isEdit = false, submitLabel
     const initial = isEdit || values[f.name] !== undefined ? values[f.name] : defaultValue(f);
     const control = buildControl(f, initial);
     if (f.suggest) datalists.push(h("datalist", { id: `dl_${f.name}` }, f.suggest.map((s) => h("option", { value: s }))));
+    const caption = h("span", {}, f.label, f.req ? h("em", { class: "req", title: "obligatoire" }, " *") : null);
     form.append(
-      h("label", { class: "field" + (f.type === "textarea" ? " field-wide" : ""), for: `f_${f.name}` },
-        h("span", {}, f.label, f.req ? h("em", { class: "req", title: "obligatoire" }, " *") : null),
-        control),
+      f.type === "fk"
+        // sélecteur FK : <div> + <label for> (un <label> englobant ré-ouvrirait la liste à chaque clic)
+        ? h("div", { class: "field" }, h("label", { for: `f_${f.name}` }, caption), control)
+        : h("label", { class: "field" + (f.type === "textarea" ? " field-wide" : ""), for: `f_${f.name}` }, caption, control),
     );
-    if (f.type === "fk") fillForeignKey(control, f, initial);
   }
 
   const submit = h("button", { class: "btn btn-primary", type: "submit" }, submitLabel);
@@ -105,6 +183,12 @@ function openFormModal({ title, fields, values = {}, isEdit = false, submitLabel
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
+    const manquant = fields.find((f) => f.type === "fk" && f.req && !form.elements[f.name].value);
+    if (manquant) {
+      error.textContent = `Choisissez : ${manquant.label}`;
+      error.hidden = false;
+      return;
+    }
     submit.disabled = true;
     error.hidden = true;
     try {

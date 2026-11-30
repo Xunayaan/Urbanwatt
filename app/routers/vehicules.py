@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -15,6 +15,7 @@ router = APIRouter(prefix="/vehicules", tags=["Véhicules"])
 def lister_vehicules(
     id_client: int | None = None,
     marque: str | None = Query(None, description="Filtre exact (insensible à la casse)"),
+    recherche: str | None = Query(None, description="Cherche dans immatriculation, marque et modèle"),
     page: Page = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -23,6 +24,10 @@ def lister_vehicules(
         stmt = stmt.where(Vehicule.id_client == id_client)
     if marque:
         stmt = stmt.where(func.lower(Vehicule.marque) == marque.lower())
+    if recherche:
+        motif = f"%{recherche}%"
+        stmt = stmt.where(or_(Vehicule.immatriculation.ilike(motif), Vehicule.marque.ilike(motif),
+                              Vehicule.modele.ilike(motif)))
     return crud.paginate(db, stmt, page)
 
 

@@ -20,7 +20,7 @@ from app.routers import (
 )
 
 app = FastAPI(
-    title="API Bornes de recharge",
+    title="API Urbanwatt",
     description=(
         "API REST au-dessus d'une base PostgreSQL de gestion de bornes de recharge "
         "de véhicules électriques : clients, véhicules, stations, bornes, sessions, "

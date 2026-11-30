@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Depends, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -12,8 +12,16 @@ router = APIRouter(prefix="/techniciens", tags=["Techniciens"])
 
 
 @router.get("", response_model=list[TechnicienRead], summary="Lister les techniciens")
-def lister_techniciens(page: Page = Depends(), db: Session = Depends(get_db)):
+def lister_techniciens(
+    recherche: str | None = Query(None, description="Cherche dans nom, prénom et email"),
+    page: Page = Depends(),
+    db: Session = Depends(get_db),
+):
     stmt = select(Technicien).order_by(Technicien.id_technicien)
+    if recherche:
+        motif = f"%{recherche}%"
+        stmt = stmt.where(or_(Technicien.nom.ilike(motif), Technicien.prenom.ilike(motif),
+                              Technicien.email.ilike(motif)))
     return crud.paginate(db, stmt, page)
 
 

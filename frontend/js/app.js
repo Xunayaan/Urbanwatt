@@ -39,7 +39,7 @@ function route() {
   else if (key === "console") renderConsole(view);
   else if (ENTITIES[key]) renderEntity(view, key, filters);
   else view.replaceChildren(h("div", { class: "empty error" }, `Page « ${key} » introuvable.`));
-  document.title = `${ENTITIES[key]?.title ?? (key === "console" ? "Console API" : "Tableau de bord")} — Bornes de recharge`;
+  document.title = `${ENTITIES[key]?.title ?? (key === "console" ? "Console API" : "Tableau de bord")} — Urbanwatt`;
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);

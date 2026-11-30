@@ -138,6 +138,18 @@ dl.kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; margin: 
 dl.kv dt { color: var(--muted); }
 dl.kv dd { margin: 0; font-weight: 500; }
 
+/* ---------- sélecteur de clé étrangère (avec recherche) ---------- */
+.picker { position: relative; display: flex; flex-direction: column; gap: 5px; }
+.picker-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 3px 4px 3px 10px;
+  background: var(--bg); border: 1px dashed var(--border); border-radius: 7px; color: var(--text); font-weight: 500; }
+.picker-row .muted { font-weight: 400; }
+.picker-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin: 3px 0 0; padding: 4px; list-style: none; max-height: 220px;
+  overflow-y: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+.picker-list li { padding: 6px 9px; border-radius: 6px; cursor: pointer; color: var(--text); font-size: .88rem; }
+.picker-list li:hover { background: var(--info-bg); }
+.picker-list .picker-empty { color: var(--muted); cursor: default; }
+.picker-list .picker-empty:hover { background: transparent; }
+
 /* ---------- console ---------- */
 .console-bar { display: grid; grid-template-columns: minmax(150px, 1.2fr) 100px 3fr auto; gap: 8px; margin-bottom: 8px; }
 .panel-body textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .85rem; }

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -14,12 +14,17 @@ router = APIRouter(prefix="/stations", tags=["Stations"])
 @router.get("", response_model=list[StationRead], summary="Lister les stations")
 def lister_stations(
     ville: str | None = Query(None, description="Filtre exact (insensible à la casse)"),
+    recherche: str | None = Query(None, description="Cherche dans nom, code et ville"),
     page: Page = Depends(),
     db: Session = Depends(get_db),
 ):
     stmt = select(Station).order_by(Station.id_station)
     if ville:
         stmt = stmt.where(func.lower(Station.ville) == ville.lower())
+    if recherche:
+        motif = f"%{recherche}%"
+        stmt = stmt.where(or_(Station.nom_station.ilike(motif), Station.code_station.ilike(motif),
+                              Station.ville.ilike(motif)))
     return crud.paginate(db, stmt, page)
 
 

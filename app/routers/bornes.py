@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -25,6 +25,7 @@ def lister_bornes(
     etat: BorneEtat | None = None,
     connecteur: str | None = Query(None, description="Filtre exact (insensible à la casse)"),
     puissance_min: float | None = Query(None, gt=0, description="Puissance minimale en kW"),
+    recherche: str | None = Query(None, description="Cherche dans le code et le connecteur"),
     page: Page = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -37,6 +38,9 @@ def lister_bornes(
         stmt = stmt.where(func.lower(Borne.connecteur) == connecteur.lower())
     if puissance_min is not None:
         stmt = stmt.where(Borne.puissance_kw >= puissance_min)
+    if recherche:
+        motif = f"%{recherche}%"
+        stmt = stmt.where(or_(Borne.code_borne.ilike(motif), Borne.connecteur.ilike(motif)))
     return crud.paginate(db, stmt, page)
 
 

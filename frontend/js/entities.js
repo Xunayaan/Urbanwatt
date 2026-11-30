@@ -6,6 +6,7 @@
 //  filters : paramètres de requête acceptés par la route de liste de l'API
 //  fields  : champs du formulaire. req = NOT NULL en base ; def = valeur par défaut ("now", "today" ou littéral)
 //            type "fk" = liste déroulante alimentée par l'API (clé étrangère)
+//  search  : la route de liste accepte ?recherche=... (utilisé par le sélecteur de clé étrangère)
 //  links   : boutons qui ouvrent une autre ressource filtrée (navigation entre tables liées)
 
 const nom = (r) => `${r.prenom} ${r.nom}`;
@@ -18,6 +19,7 @@ export const GRAVITES = ["faible", "moyenne", "haute"];
 export const ENTITIES = {
   clients: {
     path: "/clients",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_client",
     title: "Clients",
     singular: "le client",
@@ -46,6 +48,7 @@ export const ENTITIES = {
 
   vehicules: {
     path: "/vehicules",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_vehicule",
     title: "Véhicules",
     singular: "le véhicule",
@@ -74,6 +77,7 @@ export const ENTITIES = {
 
   stations: {
     path: "/stations",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_station",
     title: "Stations",
     singular: "la station",
@@ -99,6 +103,7 @@ export const ENTITIES = {
 
   bornes: {
     path: "/bornes",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_borne",
     title: "Bornes",
     singular: "la borne",
@@ -211,6 +216,7 @@ export const ENTITIES = {
 
   incidents: {
     path: "/incidents",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_incident",
     title: "Incidents",
     singular: "l'incident",
@@ -253,6 +259,7 @@ export const ENTITIES = {
 
   techniciens: {
     path: "/techniciens",
+    search: true, // la route de liste accepte ?recherche=…
     idField: "id_technicien",
     title: "Techniciens",
     singular: "le technicien",

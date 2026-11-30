@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import crud
@@ -26,6 +26,7 @@ def lister_incidents(
     gravite: Gravite | None = None,
     categorie: str | None = None,
     id_borne: int | None = None,
+    recherche: str | None = Query(None, description="Cherche dans la catégorie et la description"),
     page: Page = Depends(),
     db: Session = Depends(get_db),
 ):
@@ -38,6 +39,9 @@ def lister_incidents(
         stmt = stmt.where(func.lower(Incident.categorie) == categorie.lower())
     if id_borne is not None:
         stmt = stmt.where(Incident.id_borne == id_borne)
+    if recherche:
+        motif = f"%{recherche}%"
+        stmt = stmt.where(or_(Incident.categorie.ilike(motif), Incident.description.ilike(motif)))
     return crud.paginate(db, stmt, page)
 
 
